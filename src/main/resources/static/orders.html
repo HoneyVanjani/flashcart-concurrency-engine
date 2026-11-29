@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FlashCart | Order & Concurrency Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 40px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #1d3557; color: white; }
+        .badge { padding: 5px 10px; border-radius: 6px; font-weight: bold; font-size: 12px; }
+        .SUCCESS { background: #d8f3dc; color: #1b4332; }
+        .FAILED_SOLD_OUT { background: #ffccd5; color: #800f2f; }
+        .FAILED_CONCURRENCY_COLLISION { background: #fff3b0; color: #9e2a2b; }
+        .btn { padding: 8px 15px; background: #457b9d; color: white; text-decoration: none; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h2>📊 Live Order & Lock Audit Log</h2>
+        <div>
+            <button class="btn" onclick="loadOrders()">↻ Refresh Logs</button>
+            <a href="index.html" class="btn" style="background: #1d3557;">← Back to Sale</a>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer Email</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+            </tr>
+        </thead>
+        <tbody id="orderTableBody">
+            <!-- Rows will be inserted dynamically by JavaScript -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    async function loadOrders() {
+        // Call our GET /api/flash/orders endpoint
+        const response = await fetch('/api/flash/orders');
+        const orders = await response.json();
+
+        const tableBody = document.getElementById("orderTableBody");
+        tableBody.innerHTML = ""; // Clear old rows
+
+        // Show newest orders at the top
+        orders.reverse().forEach(order => {
+            const row = `
+                <tr>
+                    <td>#${order.id}</td>
+                    <td>${order.userEmail}</td>
+                    <td><span class="badge ${order.status}">${order.status}</span></td>
+                    <td>${new Date(order.orderTime).toLocaleTimeString()}</td>
+                </tr>
+            `;
+            tableBody.innerHTML += row;
+        });
+    }
+
+    // Load orders immediately when the page opens
+    loadOrders();
+</script>
+
+</body>
+</html>

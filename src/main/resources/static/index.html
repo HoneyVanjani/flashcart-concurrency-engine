@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FlashCart | Live Flash Sale</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f6f9; display: flex; justify-content: center; padding-top: 50px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); width: 400px; text-align: center; }
+        .timer { font-size: 24px; font-weight: bold; color: #e63946; margin: 15px 0; }
+        .stock { font-size: 18px; color: #2a9d8f; font-weight: bold; margin-bottom: 15px; }
+        input { width: 90%; padding: 10px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; }
+        button { width: 96%; padding: 12px; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; cursor: pointer; background: #1d3557; color: white; }
+        button:disabled { background: #a8dadc; cursor: not-allowed; }
+        .msg { margin-top: 15px; font-weight: bold; }
+        .nav { margin-top: 20px; display: block; color: #457b9d; text-decoration: none; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2 id="productName">Loading Product...</h2>
+    <p id="productPrice">Price: --</p>
+    <div class="stock" id="stockCount">Stock Left: --</div>
+
+    <!-- Live Waiting Room Countdown -->
+    <div class="timer" id="timerDisplay">Sale starts in: 10s</div>
+
+    <input type="email" id="userEmail" placeholder="Enter your email to buy" required />
+    <button id="buyBtn" onclick="buyProduct()" disabled>Waiting Room Active...</button>
+
+    <div class="msg" id="statusMessage"></div>
+    <a href="orders.html" class="nav">View Live Order Dashboard (Page 2) →</a>
+</div>
+
+<script>
+    const PRODUCT_ID = 1;
+    let timeLeft = 10;
+
+    // 1. Fetch product details from our Spring Boot GET API
+    async function loadProduct() {
+        const response = await fetch(`/api/flash/product/${PRODUCT_ID}`);
+        const product = await response.json();
+        document.getElementById("productName").innerText = product.name;
+        document.getElementById("productPrice").innerText = "Flash Price: ₹" + product.price;
+        document.getElementById("stockCount").innerText = "Stock Left: " + product.stock;
+    }
+
+    // 2. Countdown timer logic to unlock the Buy button
+    const countdown = setInterval(() => {
+        timeLeft--;
+        if (timeLeft > 0) {
+            document.getElementById("timerDisplay").innerText = `Sale starts in: ${timeLeft}s`;
+        } else {
+            clearInterval(countdown);
+            document.getElementById("timerDisplay").innerText = "🔥 SALE IS LIVE!";
+            const btn = document.getElementById("buyBtn");
+            btn.disabled = false;
+            btn.innerText = "BUY NOW";
+        }
+    }, 1000);
+
+    // 3. Send POST request to purchase the item
+    async function buyProduct() {
+        const email = document.getElementById("userEmail").value;
+        if (!email) {
+            alert("Please enter an email first!");
+            return;
+        }
+
+        const response = await fetch(`/api/flash/purchase?productId=${PRODUCT_ID}&email=${email}`, {
+            method: "POST"
+        });
+        const text = await response.text();
+        document.getElementById("statusMessage").innerText = text;
+
+        // Refresh the stock count immediately after purchase
+        loadProduct();
+    }
+
+    // Load product data as soon as the page opens
+    loadProduct();
+</script>
+
+</body>
+</html>
